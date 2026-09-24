@@ -27,6 +27,7 @@ import { useIsFocused } from "@react-navigation/native";
 
 import { firestore_db } from "@assets/scripts/firebase";
 import { doc, getDoc, writeBatch } from "firebase/firestore";
+import { get_iso_date_now } from "../../../../assets/scripts/functions/format";
 
 const Receive_Material = ({ navigation, route }) => {
   const scanner_input_ref = useRef(null);
@@ -183,6 +184,7 @@ const Receive_Material = ({ navigation, route }) => {
 
         batch.update(lpn_ref, {
           to_received_by: receiver_fullname,
+          to_received_date: get_iso_date_now(),
           warehouse_code: item.to_warehouse_code || item.warehouse_code,
           sbin_code: item.to_sbin_code || item.sbin_code,
         });
@@ -216,6 +218,7 @@ const Receive_Material = ({ navigation, route }) => {
                   return {
                     ...lpn,
                     to_received_by: receiver_fullname,
+                    to_received_date: get_iso_date_now(),
                     warehouse_code: lpn.to_warehouse_code || lpn.warehouse_code,
                     sbin_code: lpn.to_sbin_code || lpn.sbin_code,
                   };

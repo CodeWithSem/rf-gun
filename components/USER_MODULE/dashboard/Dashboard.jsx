@@ -103,6 +103,15 @@ const Dashboard = ({ route, navigation }) => {
       color: "bg-sky-50",
       borderColor: "border-sky-100",
     },
+    {
+      id: "wip",
+      code: "WIP",
+      name: "Work-In-Progress",
+      desc: "LPN Registration for WIP items",
+      icon: <PackageCheck size={24} color="#0284c7" />,
+      color: "bg-sky-50",
+      borderColor: "border-sky-100",
+    },
   ];
 
   // 🔄 Filter logic base sa user.rf_gun_module comma-separated string
@@ -137,7 +146,8 @@ const Dashboard = ({ route, navigation }) => {
       module_id === "lpn_management" ||
       module_id === "whse_management" ||
       module_id === "mach_management" ||
-      module_id === "finish_goods"
+      module_id === "finish_goods" ||
+      module_id === "wip"
     ) {
       navigation.navigate(module_id, { user_data: user });
     } else {

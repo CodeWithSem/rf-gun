@@ -32,34 +32,28 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { firestore_db } from "@assets/scripts/firebase";
 import { doc, setDoc, deleteDoc } from "firebase/firestore";
 import { format_date, get_date_now } from "@assets/scripts/functions/format";
+import { use_item_master } from "@assets/scripts/functions/item_master_context";
+import Item_Master_Modal from "@assets/elements/item_master_modal/Item_Master_Moda";
 
-const UOM_OPTIONS = [
-  "BUNDLE",
-  "BOX",
-  "CASE",
-  "PACK",
-  "PAD",
-  "PCS",
-  "ROLL",
-  "SACK",
-];
 const SHIFT_OPTIONS = ["DAY", "NIGHT"];
 
-const FG_Registration = ({ navigation, route }) => {
+const WIP_Registration = ({ navigation, route }) => {
   const { user_data } = route.params || {};
+  const { item_master_data, is_loading_items } = use_item_master();
 
   // MAIN SESSION STATES
-  const [fg_list, set_fg_list] = useState([]);
+  const [wip_list, set_wip_list] = useState([]);
   const [current_date] = useState(new Date());
   const [is_input_modal_visible, set_is_input_modal_visible] = useState(false);
 
   // FORM FIELDS STATES
-  const item_code_ref = useRef(null);
   const [loading, set_loading] = useState(false);
   const warehouse_code = "PROD";
-  const sbin_code = "FG STAGING";
+  const sbin_code = "WIP STAGING";
 
-  const [item_code_input, set_item_code_input] = useState("");
+  // OBJECT STATE PARA SA NAPILING ITEM
+  const [selected_item, set_selected_item] = useState(null);
+
   const [qty_input, set_qty_input] = useState("1");
   const [uom_base, set_uom_base] = useState("");
   const [batch_code, set_batch_code] = useState("");
@@ -75,23 +69,20 @@ const FG_Registration = ({ navigation, route }) => {
   });
 
   // INNER PICKER/MODAL VISIBILITY STATES
-  const [show_mfg_picker, set_show_mfg_picker] = useState(false);
+  const [show_mwip_picker, set_show_mwip_picker] = useState(false);
   const [show_expiry_picker, set_show_expiry_picker] = useState(false);
-  const [is_uom_modal_visible, set_is_uom_modal_visible] = useState(false);
+  const [is_item_modal_visible, set_is_item_modal_visible] = useState(false);
   const [is_shift_modal_visible, set_is_shift_modal_visible] = useState(false);
 
   // PREVENT ACCIDENTAL NAVIGATION BACK
   useEffect(() => {
     const unsubscribe = navigation.addListener("beforeRemove", (e) => {
-      // Kung walang laman ang listahan, hayaan siyang mag-back nang walang warning
-      if (fg_list.length === 0) {
+      if (wip_list.length === 0) {
         return;
       }
 
-      // Pigilan muna ang default na pag-alis sa screen
       e.preventDefault();
 
-      // Magpakita ng confirmation alert sa Ingles
       Alert.alert(
         "Discard Session?",
         "Going back will discard the current registration log for this session. Are you sure you want to leave?",
@@ -100,7 +91,6 @@ const FG_Registration = ({ navigation, route }) => {
           {
             text: "Exit",
             style: "destructive",
-            // Ituloy ang pag-back kapag pinindot ang Discard
             onPress: () => navigation.dispatch(e.data.action),
           },
         ],
@@ -108,17 +98,7 @@ const FG_Registration = ({ navigation, route }) => {
     });
 
     return unsubscribe;
-  }, [navigation, fg_list]);
-
-  // Auto-focus handler when modal opens
-  // useEffect(() => {
-  //   if (is_input_modal_visible) {
-  //     const timer = setTimeout(() => {
-  //       item_code_ref.current?.focus();
-  //     }, 400);
-  //     return () => clearTimeout(timer);
-  //   }
-  // }, [is_input_modal_visible]);
+  }, [navigation, wip_list]);
 
   // DATE FORMATTERS
   const format_display_date = (date) => {
@@ -147,13 +127,13 @@ const FG_Registration = ({ navigation, route }) => {
             try {
               const doc_ref = doc(
                 firestore_db,
-                "DB1_ERP_SYSTEM/TBL_FG_REGISTRATION/DATA",
+                "DB1_ERP_SYSTEM/TBL_WIP_REGISTRATION/DATA",
                 id,
               );
 
               await deleteDoc(doc_ref);
 
-              set_fg_list((prev_list) =>
+              set_wip_list((prev_list) =>
                 prev_list.filter((item) => item.id !== id),
               );
 
@@ -178,9 +158,9 @@ const FG_Registration = ({ navigation, route }) => {
   };
 
   // CORE REGISTRATION LOGIC
-  const handle_save_fg = async () => {
+  const handle_save_wip = async () => {
     if (
-      !item_code_input ||
+      !selected_item?.item_code ||
       !uom_base ||
       !qty_input ||
       !batch_code ||
@@ -208,10 +188,10 @@ const FG_Registration = ({ navigation, route }) => {
     const seconds = String(now.getSeconds()).padStart(2, "0");
     const ms = String(now.getMilliseconds()).padStart(3, "0");
 
-    const generated_lpn_id = `${year}${month}${day}-${hours}${minutes}${seconds}${ms}-FG`;
+    const generated_lpn_id = `${year}${month}${day}-${hours}${minutes}${seconds}${ms}-WIP`;
 
     try {
-      const new_fg_entry = {
+      const new_wip_entry = {
         batch_code: String(batch_code).toUpperCase(),
         lot_number: String(lot_number || "").toUpperCase(),
         stacker_id: String(stacker_id).toUpperCase(),
@@ -222,7 +202,8 @@ const FG_Registration = ({ navigation, route }) => {
         mfg_date: String(format_db_date(mfg_date)),
         expiry_date: String(format_db_date(expiry_date)),
         gr_number: "",
-        item_code: String(item_code_input).toUpperCase(),
+        item_code: String(selected_item.item_code).toUpperCase(),
+        item_desc: String(selected_item.item_desc || "").toUpperCase(),
         lpn_id: String(generated_lpn_id),
         lpn_status: "Pending",
         plant_code: "PL01",
@@ -239,13 +220,13 @@ const FG_Registration = ({ navigation, route }) => {
 
       const doc_ref = doc(
         firestore_db,
-        "DB1_ERP_SYSTEM/TBL_FG_REGISTRATION/DATA",
+        "DB1_ERP_SYSTEM/TBL_WIP_REGISTRATION/DATA",
         generated_lpn_id,
       );
-      await setDoc(doc_ref, new_fg_entry);
+      await setDoc(doc_ref, new_wip_entry);
 
-      set_fg_list((prev_list) => [
-        { ...new_fg_entry, id: String(generated_lpn_id) },
+      set_wip_list((prev_list) => [
+        { ...new_wip_entry, id: String(generated_lpn_id) },
         ...prev_list,
       ]);
 
@@ -257,7 +238,11 @@ const FG_Registration = ({ navigation, route }) => {
         [
           {
             text: "Done",
-            onPress: () => set_is_input_modal_visible(false),
+            onPress: () => {
+              set_selected_item(null);
+              set_uom_base("");
+              set_is_input_modal_visible(false);
+            },
           },
         ],
       );
@@ -270,7 +255,7 @@ const FG_Registration = ({ navigation, route }) => {
   };
 
   // FLATLIST CARD MEMO
-  const FG_Card = React.memo(({ item }) => {
+  const WIP_Card = React.memo(({ item }) => {
     return (
       <View className="bg-white mx-4 mb-2.5 p-4 rounded-xl border border-slate-200 shadow-sm">
         <View className="flex-row justify-between items-start">
@@ -386,7 +371,7 @@ const FG_Registration = ({ navigation, route }) => {
             style={{ fontFamily: "Outfit-Bold" }}
             className="text-xl text-slate-900"
           >
-            FG Registration
+            WIP Registration
           </Text>
           <Text className="text-slate-500 text-xs">
             Current session registration log
@@ -422,16 +407,17 @@ const FG_Registration = ({ navigation, route }) => {
             style={{ fontFamily: "Outfit-Bold" }}
             className="text-emerald-600 text-xs"
           >
-            {fg_list.length} {fg_list.length === 1 ? "Entry" : "Entries"} Added
+            {wip_list.length} {wip_list.length === 1 ? "Entry" : "Entries"}{" "}
+            Added
           </Text>
         </View>
       </View>
 
       {/* MAIN DATA FLATLIST */}
       <FlatList
-        data={fg_list}
+        data={wip_list}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <FG_Card item={item} />}
+        renderItem={({ item }) => <WIP_Card item={item} />}
         contentContainerStyle={{ paddingTop: 12, paddingBottom: 80 }}
         showsVerticalScrollIndicator={false}
         initialNumToRender={15}
@@ -444,7 +430,7 @@ const FG_Registration = ({ navigation, route }) => {
               style={{ fontFamily: "Outfit-Bold" }}
               className="text-slate-400 text-base mt-4"
             >
-              No Registered FG Yet
+              No Registered WIP Yet
             </Text>
             <Text
               style={{ fontFamily: "Outfit-Regular" }}
@@ -510,21 +496,40 @@ const FG_Registration = ({ navigation, route }) => {
               className="flex-1 px-6 pt-6"
               showsVerticalScrollIndicator={false}
             >
-              {/* ITEM CODE */}
+              {/* ITEM CODE SELECTOR */}
               <View className="mb-4">
                 <Text className="text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">
                   Item Code
                 </Text>
-                <TextInput
-                  ref={item_code_ref}
-                  className="bg-slate-50 border border-slate-300 p-4 rounded-xl font-bold text-slate-900 text-base"
-                  value={item_code_input}
-                  onChangeText={set_item_code_input}
-                  autoCapitalize="characters"
-                />
+                <TouchableOpacity
+                  onPress={() => set_is_item_modal_visible(true)}
+                  activeOpacity={0.7}
+                  className="bg-slate-50 border border-slate-300 p-4 rounded-xl flex-row justify-between items-center"
+                >
+                  <View className="flex-1 mr-2">
+                    <Text
+                      className={`font-bold text-base ${
+                        selected_item?.item_code
+                          ? "text-slate-900"
+                          : "text-slate-400"
+                      }`}
+                    >
+                      {selected_item?.item_code || "Select Item Code"}
+                    </Text>
+                    {selected_item?.item_desc ? (
+                      <Text
+                        className="text-slate-500 text-xs mt-0.5"
+                        numberOfLines={1}
+                      >
+                        {selected_item.item_desc}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <ChevronDown size={18} color="#94a3b8" />
+                </TouchableOpacity>
               </View>
 
-              {/* QUANTITY AND UOM */}
+              {/* QUANTITY AND AUTOMATIC UOM */}
               <View className="flex-row gap-3 mb-4 items-end">
                 <View className="flex-1">
                   <Text className="text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">
@@ -538,22 +543,20 @@ const FG_Registration = ({ navigation, route }) => {
                   />
                 </View>
 
+                {/* AUTOMATIC READ-ONLY UOM */}
                 <View className="flex-1">
                   <Text className="text-[10px] font-bold text-slate-500 mb-1 uppercase tracking-wider">
                     UOM
                   </Text>
-                  <TouchableOpacity
-                    onPress={() => set_is_uom_modal_visible(true)}
-                    activeOpacity={0.7}
-                    className="bg-slate-50 border border-slate-300 p-4 rounded-xl flex-row justify-between items-center"
-                  >
+                  <View className="bg-slate-100 border border-slate-200 p-4 rounded-xl">
                     <Text
-                      className={`font-bold text-base ${uom_base ? "text-slate-900" : "text-slate-400"}`}
+                      className={`font-bold text-base ${
+                        uom_base ? "text-slate-800" : "text-slate-400"
+                      }`}
                     >
-                      {uom_base || "Select"}
+                      {uom_base || "Auto"}
                     </Text>
-                    <ChevronDown size={18} color="#94a3b8" />
-                  </TouchableOpacity>
+                  </View>
                 </View>
               </View>
 
@@ -590,7 +593,7 @@ const FG_Registration = ({ navigation, route }) => {
                     MFG Date
                   </Text>
                   <TouchableOpacity
-                    onPress={() => set_show_mfg_picker(true)}
+                    onPress={() => set_show_mwip_picker(true)}
                     className="bg-slate-50 border border-slate-300 p-4 rounded-xl flex-row justify-between items-center"
                   >
                     <Text className="font-bold text-sm text-slate-900">
@@ -650,13 +653,13 @@ const FG_Registration = ({ navigation, route }) => {
               </View>
 
               {/* NATIVE DATE PICKERS */}
-              {show_mfg_picker && (
+              {show_mwip_picker && (
                 <DateTimePicker
                   value={mfg_date}
                   mode="date"
                   display="default"
                   onChange={(e, d) => {
-                    set_show_mfg_picker(false);
+                    set_show_mwip_picker(false);
                     if (d) set_mfg_date(d);
                   }}
                 />
@@ -676,7 +679,7 @@ const FG_Registration = ({ navigation, route }) => {
 
               {/* SAVE & SUBMIT ACTIONS */}
               <TouchableOpacity
-                onPress={handle_save_fg}
+                onPress={handle_save_wip}
                 activeOpacity={0.8}
                 className="bg-emerald-600 py-5 rounded-2xl items-center mb-4"
               >
@@ -684,7 +687,7 @@ const FG_Registration = ({ navigation, route }) => {
                   style={{ fontFamily: "Outfit-Bold" }}
                   className="text-white text-lg"
                 >
-                  Confirm & Register FG
+                  Confirm & Register WIP
                 </Text>
               </TouchableOpacity>
 
@@ -697,59 +700,22 @@ const FG_Registration = ({ navigation, route }) => {
             </ScrollView>
           </KeyboardAvoidingView>
 
-          {/* SUB-MODAL: UOM SELECTION */}
-          <Modal
-            visible={is_uom_modal_visible}
-            transparent
-            animationType="fade"
-          >
-            <View className="flex-1 bg-black/50 justify-end">
-              <View className="bg-white rounded-t-[40px] p-6 shadow-2xl pb-8">
-                <View className="items-center mb-5">
-                  <View className="w-12 h-1 bg-slate-200 rounded-full mb-3" />
-                  <Text
-                    style={{ fontFamily: "Outfit-Bold" }}
-                    className="text-xl text-slate-900"
-                  >
-                    Select Unit of Measure
-                  </Text>
-                </View>
-                <View className="flex-row flex-wrap justify-start mb-6">
-                  {UOM_OPTIONS.map((uom, index) => {
-                    const isSelected = uom_base === uom;
-                    const isThirdColumn = (index + 1) % 3 === 0;
-                    return (
-                      <TouchableOpacity
-                        key={uom}
-                        onPress={() => {
-                          set_uom_base(uom);
-                          set_is_uom_modal_visible(false);
-                          Vibration.vibrate(30);
-                        }}
-                        activeOpacity={0.7}
-                        style={{ marginRight: isThirdColumn ? 0 : "3.5%" }}
-                        className={`w-[31%] py-3.5 rounded-xl border items-center justify-center mb-2 ${isSelected ? "bg-emerald-50 border-emerald-500" : "bg-slate-50 border-slate-100"}`}
-                      >
-                        <Text
-                          className={`font-black text-xs tracking-wide ${isSelected ? "text-emerald-700" : "text-slate-700"}`}
-                        >
-                          {uom}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-                <TouchableOpacity
-                  onPress={() => set_is_uom_modal_visible(false)}
-                  className="w-full bg-slate-100 py-4 rounded-xl justify-center items-center"
-                >
-                  <Text className="text-slate-500 font-bold text-sm">
-                    Close
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </Modal>
+          {/* ITEM MASTER LOOKUP MODAL */}
+          <Item_Master_Modal
+            visible={is_item_modal_visible}
+            onClose={() => set_is_item_modal_visible(false)}
+            item_data={item_master_data}
+            is_loading={is_loading_items}
+            onSelect={(item) => {
+              set_selected_item(item);
+              if (item?.uom_base) {
+                set_uom_base(String(item.uom_base).toUpperCase());
+              } else {
+                set_uom_base("");
+              }
+              Vibration.vibrate(30);
+            }}
+          />
 
           {/* SUB-MODAL: SHIFT SELECTION */}
           <Modal
@@ -808,4 +774,4 @@ const FG_Registration = ({ navigation, route }) => {
   );
 };
 
-export default FG_Registration;
+export default WIP_Registration;

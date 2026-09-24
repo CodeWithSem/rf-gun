@@ -32,6 +32,7 @@ import {
   CircleX,
   Barcode,
 } from "lucide-react-native";
+import { get_iso_date_now } from "../../../../../assets/scripts/functions/format";
 
 const Add_LPN = ({ route, navigation }) => {
   const { user_data, to_number, selected_item, item_index } = route.params;
@@ -130,6 +131,7 @@ const Add_LPN = ({ route, navigation }) => {
         to_sbin_code:
           selected_item.to_sbin_code || selected_item.sbin_code || "",
         to_picked_by: `${user_data?.first_name} ${user_data?.last_name}`,
+        to_picked_date: get_iso_date_now(),
       };
 
       const new_scanned_list = [...scanned_lpns, updated_lpn_payload];
@@ -200,6 +202,7 @@ const Add_LPN = ({ route, navigation }) => {
           to_sbin_code:
             selected_item.to_sbin_code || selected_item.sbin_code || "",
           to_picked_by: `${user_data.first_name} ${user_data.last_name}`,
+          to_picked_date: get_iso_date_now(),
         });
       });
 
@@ -378,6 +381,7 @@ const Add_LPN = ({ route, navigation }) => {
                     to_warehouse_code: "",
                     to_sbin_code: "",
                     to_picked_by: "",
+                    to_picked_date: "",
                   });
                 }
               });

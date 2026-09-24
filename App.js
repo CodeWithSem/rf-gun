@@ -58,6 +58,10 @@ import Create_STO from "./components/USER_MODULE/transfer_order/sub_module/stock
 import Edit_STO from "./components/USER_MODULE/transfer_order/sub_module/stock_transport/edit/Edit_STO";
 import Receive_STO from "./components/USER_MODULE/transfer_order/sub_module/stock_transport/Receive_STO";
 import View_TO_Report from "./components/USER_MODULE/transfer_order/sub_module/view_report/View_TO_Report";
+import WIP from "./components/USER_MODULE/wip/WIP";
+import WIP_Registration from "./components/USER_MODULE/wip/sub_module/wip_registration/WIP_Registration";
+import WIP_Registration_Input from "./components/USER_MODULE/wip/sub_module/wip_registration/WIP_Registration_Input";
+import WIP_Reg_Database from "./components/USER_MODULE/wip/sub_module/wip_reg_database/WIP_Reg_Database";
 
 const Stack = createNativeStackNavigator();
 
@@ -269,6 +273,19 @@ export default function App() {
               <Stack.Screen
                 name="fg_registration_input"
                 component={FG_Registration_Input}
+              />
+              <Stack.Screen name="wip" component={WIP} />
+              <Stack.Screen
+                name="wip_registration"
+                component={WIP_Registration}
+              />
+              <Stack.Screen
+                name="wip_registration_input"
+                component={WIP_Registration_Input}
+              />
+              <Stack.Screen
+                name="wip_reg_database"
+                component={WIP_Reg_Database}
               />
               <Stack.Screen name="user_direct" component={User_Direct} />
               <Stack.Screen name="lpn_transfer" component={LPN_Transfer} />

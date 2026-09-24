@@ -30,6 +30,7 @@ import {
   where,
   runTransaction,
 } from "firebase/firestore";
+import { get_iso_date_now } from "../../../../assets/scripts/functions/format";
 
 const Dispatch_Material = ({ navigation, route }) => {
   const { user_data } = route.params || {};
@@ -136,6 +137,7 @@ const Dispatch_Material = ({ navigation, route }) => {
                       return {
                         ...lpn_item,
                         to_dispatched_by: dispatched_by_fullname,
+                        to_dispatched_date: get_iso_date_now(),
                       };
                     }
                     return lpn_item;
