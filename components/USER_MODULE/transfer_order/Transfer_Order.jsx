@@ -12,13 +12,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ChevronLeft,
-  PlusCircle,
-  Search,
-  RefreshCw,
-  PackageMinus,
   ShieldCheck,
   SquareArrowUp,
-  SquareArrowDown,
   Truck,
   X,
   SquareArrowRight,
@@ -53,6 +48,54 @@ const Transfer_Order = ({ navigation, route }) => {
       if (focusTimer) clearTimeout(focusTimer);
     };
   }, [isFocused]);
+
+  // Masterlist ng mga sub-modules sa loob ng Transfer Order
+  const all_sub_modules = [
+    {
+      id: "production_supply",
+      code: "TRO-PS",
+      title: "Production Supply",
+      description: "Picking Process for Transfer Order",
+      icon: SquareArrowUp,
+      colorClass: "bg-sky-600",
+      onPress: () =>
+        navigation.navigate("production_supply", {
+          user_data: user_data,
+        }),
+    },
+    {
+      id: "stock_transport",
+      code: "TRO-STO", // Single sub-module code na lang para sa Stock Transport
+      title: "Stock Transport",
+      description: "Material transport Process",
+      icon: Truck,
+      colorClass: "bg-sky-600",
+      onPress: () => set_is_transport_modal_visible(true),
+    },
+    {
+      id: "view_to_report",
+      code: "TRO-R",
+      title: "View Report",
+      description: "View transfer order report",
+      icon: FileText,
+      colorClass: "bg-sky-600",
+      onPress: () =>
+        navigation.navigate("view_to_report", {
+          user_data: user_data,
+        }),
+    },
+  ];
+
+  // 🔄 Filter logic base sa user.rf_gun_sub_module comma-separated string
+  const filteredSubModules = all_sub_modules.filter((subModule) => {
+    if (!user_data?.rf_gun_sub_module) return false;
+
+    const allowedArray = user_data.rf_gun_sub_module
+      .split(",")
+      .map((item) => item.trim());
+
+    return allowedArray.includes(subModule.code);
+  });
 
   // Helper component para sa mga Buttons/Cards
   const MenuButton = ({
@@ -140,40 +183,29 @@ const Transfer_Order = ({ navigation, route }) => {
           </Text>
         </View>
 
-        {/* 1st Button: Production Supply */}
-        <MenuButton
-          title="Production Supply"
-          description="Picking Process for Transfer Order"
-          icon={SquareArrowUp}
-          colorClass="bg-sky-600"
-          onPress={() =>
-            navigation.navigate("production_supply", {
-              user_data: user_data,
-            })
-          }
-        />
+        {/* Dynamic Rendering ng mga Pinahintulutang Sub-Modules */}
+        {filteredSubModules.map((item) => (
+          <MenuButton
+            key={item.id}
+            title={item.title}
+            description={item.description}
+            icon={item.icon}
+            colorClass={item.colorClass}
+            onPress={item.onPress}
+          />
+        ))}
 
-        {/* 2nd Button: Stock Transport */}
-        <MenuButton
-          title="Stock Transport"
-          description="Material transport Process"
-          icon={Truck}
-          colorClass="bg-sky-600"
-          onPress={() => set_is_transport_modal_visible(true)}
-        />
-
-        {/* 3rd Button: View Report */}
-        <MenuButton
-          title="View Report"
-          description="View transfer order report"
-          icon={FileText}
-          colorClass="bg-sky-600"
-          onPress={() =>
-            navigation.navigate("view_to_report", {
-              user_data: user_data,
-            })
-          }
-        />
+        {/* Walang Sub-Modules na Lumabas Fallback */}
+        {filteredSubModules.length === 0 && (
+          <View className="py-8 items-center justify-center px-6">
+            <Text
+              style={{ fontFamily: "Outfit-Regular" }}
+              className="text-slate-400 text-sm italic text-center"
+            >
+              No sub-modules assigned to your account for Transfer Order.
+            </Text>
+          </View>
+        )}
       </ScrollView>
 
       {/* Footer / Version Info */}

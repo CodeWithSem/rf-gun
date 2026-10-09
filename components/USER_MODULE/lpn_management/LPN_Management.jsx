@@ -29,7 +29,6 @@ const LPN_Management = ({ navigation, route }) => {
     let focusTimer;
 
     if (isFocused) {
-      // Nilalagyan ng maikling delay para siguradong tapos na ang screen transition
       focusTimer = setTimeout(() => {
         dummyInputRef.current?.focus();
       }, 300);
@@ -41,6 +40,54 @@ const LPN_Management = ({ navigation, route }) => {
       if (focusTimer) clearTimeout(focusTimer);
     };
   }, [isFocused]);
+
+  // Masterlist ng mga sub-modules sa loob ng LPN Management
+  const all_sub_modules = [
+    {
+      id: "lpn_search",
+      code: "LPNM-S",
+      title: "Search LPN",
+      description: "Find and view current LPN details",
+      icon: Search,
+      colorClass: "bg-sky-600",
+    },
+    {
+      id: "lpn_register",
+      code: "LPNM-R",
+      title: "Register New LPN",
+      description: "Assign items to a new License Plate Number",
+      icon: PlusCircle,
+      colorClass: "bg-emerald-500",
+    },
+    {
+      id: "lpn_update",
+      code: "LPNM-U",
+      title: "Update LPN",
+      description: "Edit the details of current LPN",
+      icon: RefreshCw,
+      colorClass: "bg-orange-500",
+    },
+    {
+      id: "lpn_out",
+      code: "LPNM-O",
+      title: "LPN Out",
+      description: "Remove current LPN data",
+      icon: PackageMinus,
+      colorClass: "bg-red-500",
+    },
+  ];
+
+  // 🔄 Filter logic base sa user.rf_gun_sub_module comma-separated string
+  const filteredSubModules = all_sub_modules.filter((subModule) => {
+    if (!user_data?.rf_gun_sub_module) return false;
+
+    const allowedArray = user_data.rf_gun_sub_module
+      .split(",")
+      .map((item) => item.trim());
+
+    return allowedArray.includes(subModule.code);
+  });
+
   // Helper component para sa mga Buttons/Cards
   const MenuButton = ({
     title,
@@ -77,10 +124,8 @@ const LPN_Management = ({ navigation, route }) => {
   const [is_alerting, set_is_alerting] = useState(false);
 
   const handle_stray_scan = (text) => {
-    // Kung wala pang text o may alert na nakabukas, huwag gawin ang logic
     if (!text || is_alerting) return;
 
-    // I-set ang flag na "may alert na"
     set_is_alerting(true);
     Vibration.vibrate(50);
 
@@ -89,13 +134,17 @@ const LPN_Management = ({ navigation, route }) => {
         text: "OK",
         onPress: () => {
           dummyInputRef.current?.clear();
-          // I-reset ang flag pagkapindot ng OK
           set_is_alerting(false);
-          // I-focus ulit para sa susunod na scan
           setTimeout(() => dummyInputRef.current?.focus(), 100);
         },
       },
     ]);
+  };
+
+  const navigate_sub_module = (module_id) => {
+    navigation.navigate(module_id, {
+      user_data: user_data,
+    });
   };
 
   return (
@@ -115,6 +164,7 @@ const LPN_Management = ({ navigation, route }) => {
           LPN Management
         </Text>
       </View>
+
       <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-2">
         {/* Instruction Text */}
         <View className="px-8 mb-6">
@@ -126,54 +176,32 @@ const LPN_Management = ({ navigation, route }) => {
           </Text>
         </View>
 
-        {/* 1st Button: Search LPN */}
-        <MenuButton
-          title="Search LPN"
-          description="Find and view current LPN details"
-          icon={Search}
-          colorClass="bg-sky-600"
-          onPress={() => navigation.navigate("lpn_search")}
-        />
+        {/* Dynamic Rendering ng mga Pinahintulutang Sub-Modules */}
+        {filteredSubModules.map((item) => (
+          <MenuButton
+            key={item.id}
+            title={item.title}
+            description={item.description}
+            icon={item.icon}
+            colorClass={item.colorClass}
+            onPress={() => navigate_sub_module(item.id)}
+          />
+        ))}
 
-        {/* 2nd Button: Register New LPN */}
-        <MenuButton
-          title="Register New LPN"
-          description="Assign items to a new License Plate Number"
-          icon={PlusCircle}
-          colorClass="bg-emerald-500"
-          onPress={() =>
-            navigation.navigate("lpn_register", {
-              user_data: user_data,
-            })
-          }
-        />
-
-        {/* 3rd Button: Update LPN */}
-        <MenuButton
-          title="Update LPN"
-          description="Edit the details of current LPN"
-          icon={RefreshCw}
-          colorClass="bg-orange-500"
-          onPress={() =>
-            navigation.navigate("lpn_update", {
-              user_data: user_data,
-            })
-          }
-        />
-        {/* 3rd Button: Update LPN */}
-        <MenuButton
-          title="LPN Out"
-          description="Remove current LPN data"
-          icon={PackageMinus}
-          colorClass="bg-red-500"
-          onPress={() =>
-            navigation.navigate("lpn_out", {
-              user_data: user_data,
-            })
-          }
-        />
+        {/* Walang Sub-Modules na Lumabas Fallback */}
+        {filteredSubModules.length === 0 && (
+          <View className="py-8 items-center justify-center px-6">
+            <Text
+              style={{ fontFamily: "Outfit-Regular" }}
+              className="text-slate-400 text-sm italic text-center"
+            >
+              No sub-modules assigned to your account for LPN Management.
+            </Text>
+          </View>
+        )}
       </ScrollView>
-      {/* Footer / Version Info (Optional) */}
+
+      {/* Footer / Version Info */}
       <View className="py-6 items-center">
         <View className="flex-row items-center bg-slate-200/50 px-4 py-1.5 rounded-full">
           <ShieldCheck size={12} color="#64748b" />
@@ -185,20 +213,12 @@ const LPN_Management = ({ navigation, route }) => {
           </Text>
         </View>
       </View>
-      {/* <TextInput
-        ref={dummyInputRef}
-        showSoftInputOnFocus={false}
-        // Panatilihing nakatago pero active
-        // style={{ opacity: 0, height: 0, position: 'absolute' }}
-        value=""
-        onChangeText={() => {}}
-      /> */}
+
       <TextInput
         ref={dummyInputRef}
         showSoftInputOnFocus={false}
         style={{ opacity: 0, height: 0, position: "absolute" }}
         value=""
-        // Sa halip na onChangeText, dito natin ilalagay:
         onSubmitEditing={(e) => {
           handle_stray_scan(e.nativeEvent.text);
         }}

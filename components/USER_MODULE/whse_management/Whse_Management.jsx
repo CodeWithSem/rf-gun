@@ -11,10 +11,6 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ChevronLeft,
-  PlusCircle,
-  Search,
-  RefreshCw,
-  PackageMinus,
   ShieldCheck,
   PackageSearch,
   Move,
@@ -43,6 +39,40 @@ const Whse_Management = ({ navigation, route }) => {
       if (focusTimer) clearTimeout(focusTimer);
     };
   }, [isFocused]);
+
+  // Masterlist ng mga sub-modules sa loob ng Warehouse Management
+  const all_sub_modules = [
+    {
+      id: "bin_lookup",
+      code: "WHM-BL", // Siguraduhing tumutugma ito sa code na nasa database list mo
+      title: "Storage Bin Lookup",
+      description: "Find and view current LPNs in storage bin",
+      icon: PackageSearch,
+      colorClass: "bg-sky-600",
+      params: {},
+    },
+    {
+      id: "bulk_transfer",
+      code: "WHM-B", // Siguraduhing tumutugma ito sa code na nasa database list mo
+      title: "Bulk Transfer",
+      description: "Tranfer of multiple LPNs to a new bin location",
+      icon: Move,
+      colorClass: "bg-sky-600",
+      params: { user_data },
+    },
+  ];
+
+  // 🔄 Filter logic base sa user.rf_gun_sub_module comma-separated string
+  const filteredSubModules = all_sub_modules.filter((subModule) => {
+    if (!user_data?.rf_gun_sub_module) return false;
+
+    const allowedArray = user_data.rf_gun_sub_module
+      .split(",")
+      .map((item) => item.trim());
+
+    return allowedArray.includes(subModule.code);
+  });
+
   // Helper component para sa mga Buttons/Cards
   const MenuButton = ({
     title,
@@ -100,6 +130,10 @@ const Whse_Management = ({ navigation, route }) => {
     ]);
   };
 
+  const navigate_sub_module = (module_id, params) => {
+    navigation.navigate(module_id, params);
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={["top"]}>
       {/* Header */}
@@ -117,6 +151,7 @@ const Whse_Management = ({ navigation, route }) => {
           Warehouse Management
         </Text>
       </View>
+
       <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-2">
         {/* Instruction Text */}
         <View className="px-8 mb-6">
@@ -128,28 +163,32 @@ const Whse_Management = ({ navigation, route }) => {
           </Text>
         </View>
 
-        {/* 1st Button: Storage Bin Lookup */}
-        <MenuButton
-          title="Storage Bin Lookup"
-          description="Find and view current LPNs in storage bin"
-          icon={PackageSearch}
-          colorClass="bg-sky-600"
-          onPress={() => navigation.navigate("bin_lookup")}
-        />
-        {/* 2nd Button: Bulk Transfer */}
-        <MenuButton
-          title="Bulk Transfer"
-          description="Tranfer of multiple LPNs to a new bin location"
-          icon={Move}
-          colorClass="bg-sky-600"
-          onPress={() =>
-            navigation.navigate("bulk_transfer", {
-              user_data: user_data,
-            })
-          }
-        />
+        {/* Dynamic Rendering ng mga Pinahintulutang Sub-Modules */}
+        {filteredSubModules.map((item) => (
+          <MenuButton
+            key={item.id}
+            title={item.title}
+            description={item.description}
+            icon={item.icon}
+            colorClass={item.colorClass}
+            onPress={() => navigate_sub_module(item.id, item.params)}
+          />
+        ))}
+
+        {/* Walang Sub-Modules na Lumabas Fallback */}
+        {filteredSubModules.length === 0 && (
+          <View className="py-8 items-center justify-center px-6">
+            <Text
+              style={{ fontFamily: "Outfit-Regular" }}
+              className="text-slate-400 text-sm italic text-center"
+            >
+              No sub-modules assigned to your account for Warehouse Management.
+            </Text>
+          </View>
+        )}
       </ScrollView>
-      {/* Footer / Version Info (Optional) */}
+
+      {/* Footer / Version Info */}
       <View className="py-6 items-center">
         <View className="flex-row items-center bg-slate-200/50 px-4 py-1.5 rounded-full">
           <ShieldCheck size={12} color="#64748b" />
@@ -161,20 +200,12 @@ const Whse_Management = ({ navigation, route }) => {
           </Text>
         </View>
       </View>
-      {/* <TextInput
-        ref={dummyInputRef}
-        showSoftInputOnFocus={false}
-        // Panatilihing nakatago pero active
-        // style={{ opacity: 0, height: 0, position: 'absolute' }}
-        value=""
-        onChangeText={() => {}}
-      /> */}
+
       <TextInput
         ref={dummyInputRef}
         showSoftInputOnFocus={false}
         style={{ opacity: 0, height: 0, position: "absolute" }}
         value=""
-        // Sa halip na onChangeText, dito natin ilalagay:
         onSubmitEditing={(e) => {
           handle_stray_scan(e.nativeEvent.text);
         }}

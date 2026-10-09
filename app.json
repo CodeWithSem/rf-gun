@@ -19,7 +19,9 @@
       "supportsTablet": true
     },
     "android": {
-      "permissions": ["CAMERA"],
+      "permissions": [
+        "CAMERA"
+      ],
       "softwareKeyboardLayoutMode": "adjustResize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/delphys7-icon.png",
@@ -36,6 +38,9 @@
         "projectId": "ac752140-78c5-4ed5-bf53-c21b22f75017"
       }
     },
-    "owner": "qsitdev"
+    "owner": "qsitdev",
+    "plugins": [
+      "expo-font"
+    ]
   }
 }

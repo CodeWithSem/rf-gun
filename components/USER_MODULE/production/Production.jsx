@@ -11,9 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ChevronLeft,
-  PlusCircle,
-  Search,
-  RefreshCw,
+  FileText,
   PackageMinus,
   ShieldCheck,
   SquareArrowDown,
@@ -42,6 +40,46 @@ const Production = ({ navigation, route }) => {
       if (focusTimer) clearTimeout(focusTimer);
     };
   }, [isFocused]);
+
+  // Masterlist ng mga sub-modules sa loob ng Production
+  const all_sub_modules = [
+    {
+      id: "receive_material",
+      code: "PROD-R", // Baguhin ang code batay sa system code list mo sa DB kung kailangan
+      title: "Receive Material",
+      description: "Receive material to specific production machine",
+      icon: SquareArrowDown,
+      colorClass: "bg-emerald-500",
+    },
+    {
+      id: "dispatch_material",
+      code: "PROD-D", // Baguhin ang code batay sa system code list mo sa DB kung kailangan
+      title: "Dispatch",
+      description: "Dispatch the material that will be used",
+      icon: PackageMinus,
+      colorClass: "bg-red-500",
+    },
+    {
+      id: "view_to_report",
+      code: "PROD-TR",
+      title: "View Report",
+      description: "View transfer order report",
+      icon: FileText,
+      colorClass: "bg-sky-600",
+    },
+  ];
+
+  // 🔄 Filter logic base sa user.rf_gun_sub_module comma-separated string
+  const filteredSubModules = all_sub_modules.filter((subModule) => {
+    if (!user_data?.rf_gun_sub_module) return false;
+
+    const allowedArray = user_data.rf_gun_sub_module
+      .split(",")
+      .map((item) => item.trim());
+
+    return allowedArray.includes(subModule.code);
+  });
+
   // Helper component para sa mga Buttons/Cards
   const MenuButton = ({
     title,
@@ -99,6 +137,12 @@ const Production = ({ navigation, route }) => {
     ]);
   };
 
+  const navigate_sub_module = (module_id) => {
+    navigation.navigate(module_id, {
+      user_data: user_data,
+    });
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={["top"]}>
       {/* Header */}
@@ -116,6 +160,7 @@ const Production = ({ navigation, route }) => {
           Production
         </Text>
       </View>
+
       <ScrollView showsVerticalScrollIndicator={false} className="flex-1 pt-2">
         {/* Instruction Text */}
         <View className="px-8 mb-6">
@@ -126,32 +171,33 @@ const Production = ({ navigation, route }) => {
             Select Action
           </Text>
         </View>
-        <MenuButton
-          title="Receive Material"
-          description="Receive material to specific production machine"
-          icon={SquareArrowDown}
-          colorClass="bg-emerald-500"
-          onPress={() =>
-            navigation.navigate("receive_material", {
-              user_data: user_data,
-            })
-          }
-        />
 
-        {/* 3rd Button: Update LPN */}
-        <MenuButton
-          title="Dispatch"
-          description="Dispatch the material that will be used"
-          icon={PackageMinus}
-          colorClass="bg-red-500"
-          onPress={() =>
-            navigation.navigate("dispatch_material", {
-              user_data: user_data,
-            })
-          }
-        />
+        {/* Dynamic Rendering ng mga Pinahintulutang Sub-Modules */}
+        {filteredSubModules.map((item) => (
+          <MenuButton
+            key={item.id}
+            title={item.title}
+            description={item.description}
+            icon={item.icon}
+            colorClass={item.colorClass}
+            onPress={() => navigate_sub_module(item.id)}
+          />
+        ))}
+
+        {/* Walang Sub-Modules na Lumabas Fallback */}
+        {filteredSubModules.length === 0 && (
+          <View className="py-8 items-center justify-center px-6">
+            <Text
+              style={{ fontFamily: "Outfit-Regular" }}
+              className="text-slate-400 text-sm italic text-center"
+            >
+              No sub-modules assigned to your account for Production.
+            </Text>
+          </View>
+        )}
       </ScrollView>
-      {/* Footer / Version Info (Optional) */}
+
+      {/* Footer / Version Info */}
       <View className="py-6 items-center">
         <View className="flex-row items-center bg-slate-200/50 px-4 py-1.5 rounded-full">
           <ShieldCheck size={12} color="#64748b" />
@@ -163,12 +209,12 @@ const Production = ({ navigation, route }) => {
           </Text>
         </View>
       </View>
+
       <TextInput
         ref={dummyInputRef}
         showSoftInputOnFocus={false}
         style={{ opacity: 0, height: 0, position: "absolute" }}
         value=""
-        // Sa halip na onChangeText, dito natin ilalagay:
         onSubmitEditing={(e) => {
           handle_stray_scan(e.nativeEvent.text);
         }}

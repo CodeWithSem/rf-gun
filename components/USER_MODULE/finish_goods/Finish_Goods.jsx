@@ -12,7 +12,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ChevronLeft,
   PlusCircle,
-  FileText,
   ShieldCheck,
   Database,
 } from "lucide-react-native";
@@ -42,6 +41,39 @@ const LPN_Production = ({ navigation, route }) => {
     };
   }, [isFocused]);
 
+  // Masterlist ng mga sub-modules sa loob ng Finish Goods (FG)
+  const all_sub_modules = [
+    {
+      id: "fg_registration",
+      code: "FG-R", // Siguraduhing tumutugma ito sa code sa DB
+      title: "FG Registration",
+      description: "Register finished goods output to a new LPN",
+      icon: PlusCircle,
+      colorClass: "bg-emerald-500",
+      params: { user_data },
+    },
+    {
+      id: "registration_database",
+      code: "FG-D", // Siguraduhing tumutugma ito sa code sa DB
+      title: "Registration Database",
+      description: "View FG Registration database",
+      icon: Database,
+      colorClass: "bg-sky-500",
+      params: { user_data },
+    },
+  ];
+
+  // 🔄 Filter logic base sa user.rf_gun_sub_module comma-separated string
+  const filteredSubModules = all_sub_modules.filter((subModule) => {
+    if (!user_data?.rf_gun_sub_module) return false;
+
+    const allowedArray = user_data.rf_gun_sub_module
+      .split(",")
+      .map((item) => item.trim());
+
+    return allowedArray.includes(subModule.code);
+  });
+
   // Stray scan handler - kapag nag-scan si user nang walang pinipiling sub-module
   const handle_stray_scan = (text) => {
     if (!text || is_alerting) return;
@@ -63,6 +95,10 @@ const LPN_Production = ({ navigation, route }) => {
         },
       ],
     );
+  };
+
+  const navigate_sub_module = (module_id, params) => {
+    navigation.navigate(module_id, params);
   };
 
   // Reusable Menu Button Component
@@ -127,42 +163,29 @@ const LPN_Production = ({ navigation, route }) => {
           </Text>
         </View>
 
-        {/* 1st Sub-module: LPN Generation */}
-        <MenuButton
-          title="FG Registration"
-          description="Register finished goods output to a new LPN"
-          icon={PlusCircle}
-          colorClass="bg-emerald-500"
-          onPress={() =>
-            navigation.navigate("fg_registration", {
-              user_data: user_data,
-            })
-          }
-        />
-        <MenuButton
-          title="Registration Database"
-          description="View FG Registration database"
-          icon={Database}
-          colorClass="bg-sky-500"
-          onPress={() =>
-            navigation.navigate("registration_database", {
-              user_data: user_data,
-            })
-          }
-        />
+        {/* Dynamic Rendering ng mga Pinahintulutang Sub-Modules */}
+        {filteredSubModules.map((item) => (
+          <MenuButton
+            key={item.id}
+            title={item.title}
+            description={item.description}
+            icon={item.icon}
+            colorClass={item.colorClass}
+            onPress={() => navigate_sub_module(item.id, item.params)}
+          />
+        ))}
 
-        {/* 2nd Sub-module: LPN Correction */}
-        {/* <MenuButton
-          title="LPN Correction"
-          description="Modify or correct recently registered production LPN"
-          icon={FileText}
-          colorClass="bg-orange-500"
-          onPress={() =>
-            navigation.navigate("lpn_correction", {
-              user_data: user_data,
-            })
-          }
-        /> */}
+        {/* Walang Sub-Modules na Lumabas Fallback */}
+        {filteredSubModules.length === 0 && (
+          <View className="py-8 items-center justify-center px-6">
+            <Text
+              style={{ fontFamily: "Outfit-Regular" }}
+              className="text-slate-400 text-sm italic text-center"
+            >
+              No sub-modules assigned to your account for Finish Goods.
+            </Text>
+          </View>
+        )}
       </ScrollView>
 
       {/* Footer / Guard Label */}
