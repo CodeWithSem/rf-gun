@@ -22,6 +22,7 @@ import {
   Warehouse,
   AlertCircle,
   Cpu,
+  PackageMinus,
 } from "lucide-react-native";
 import { useIsFocused } from "@react-navigation/native";
 
@@ -112,6 +113,15 @@ const Dashboard = ({ route, navigation }) => {
       color: "bg-sky-50",
       borderColor: "border-sky-100",
     },
+    {
+      id: "outbound",
+      code: "OUT",
+      name: "Outbound",
+      desc: "Picking and dispatching process for outbound",
+      icon: <PackageMinus size={24} color="#0284c7" />,
+      color: "bg-sky-50",
+      borderColor: "border-sky-100",
+    },
   ];
 
   // 🔄 Filter logic base sa user.rf_gun_module comma-separated string
@@ -147,7 +157,8 @@ const Dashboard = ({ route, navigation }) => {
       module_id === "whse_management" ||
       module_id === "mach_management" ||
       module_id === "finish_goods" ||
-      module_id === "wip"
+      module_id === "wip" ||
+      module_id === "outbound"
     ) {
       navigation.navigate(module_id, { user_data: user });
     } else {

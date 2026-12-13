@@ -262,6 +262,20 @@ const Add_LPN = ({ route, navigation }) => {
       if (doc_snap.exists()) {
         const fetched_data = doc_snap.data();
 
+        // 1.5 NEW CONDITION: Check kung may to_picked_by na (already assigned/picked)
+        if (
+          fetched_data.to_picked_by &&
+          fetched_data.to_picked_by.trim() !== ""
+        ) {
+          Vibration.vibrate([100, 50, 100]);
+          set_loading(false);
+          Alert.alert(
+            "Already Picked",
+            `LPN ${clean_id} is already assigned/picked. This LPN must be dispatch first before picking it again.`,
+          );
+          return;
+        }
+
         // 2. VALIDATION: Check kung pareho ang item_code o magsisilbing substitute
         if (fetched_data.item_code !== selected_item.item_code) {
           Vibration.vibrate([100, 50, 100]);
@@ -353,6 +367,19 @@ const Add_LPN = ({ route, navigation }) => {
                 const inv_snap = await transaction.get(inv_doc_ref);
 
                 if (!to_snap.exists()) throw new Error("TO Record missing.");
+
+                // NEW CONDITION: Check kung may to_received_by na ang LPN
+                if (inv_snap.exists()) {
+                  const inv_data = inv_snap.data();
+                  if (
+                    inv_data.to_received_by &&
+                    inv_data.to_received_by.trim() !== ""
+                  ) {
+                    throw new Error(
+                      `LPN ${item_to_remove.lpn_id} cannot be remove because it has already been received.`,
+                    );
+                  }
+                }
 
                 const current_to_data = to_snap.data();
                 const updated_transfer_list = current_to_data.transfer_list.map(

@@ -19,6 +19,7 @@ import {
   SquareArrowRight,
   SquareArrowLeft,
   FileText,
+  ArrowRightLeft,
 } from "lucide-react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { APP_VERSION } from "../../../constants/variable";
@@ -60,6 +61,18 @@ const Transfer_Order = ({ navigation, route }) => {
       colorClass: "bg-sky-600",
       onPress: () =>
         navigation.navigate("production_supply", {
+          user_data: user_data,
+        }),
+    },
+    {
+      id: "transfer_material",
+      code: "TRO-TM",
+      title: "Transfer Material",
+      description: "Material Tranfer Process",
+      icon: ArrowRightLeft,
+      colorClass: "bg-sky-600",
+      onPress: () =>
+        navigation.navigate("transfer_material", {
           user_data: user_data,
         }),
     },

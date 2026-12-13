@@ -62,6 +62,10 @@ import WIP from "./components/USER_MODULE/wip/WIP";
 import WIP_Registration from "./components/USER_MODULE/wip/sub_module/wip_registration/WIP_Registration";
 import WIP_Registration_Input from "./components/USER_MODULE/wip/sub_module/wip_registration/WIP_Registration_Input";
 import WIP_Reg_Database from "./components/USER_MODULE/wip/sub_module/wip_reg_database/WIP_Reg_Database";
+import Transfer_Material from "./components/USER_MODULE/transfer_order/sub_module/transfer_material/Transfer_Material";
+import Picking from "./components/USER_MODULE/oubound/sub_module/picking/Picking";
+import Add_Picking from "./components/USER_MODULE/oubound/sub_module/picking/Add_Picking";
+import Outbound from "./components/USER_MODULE/oubound/Outbound";
 
 const Stack = createNativeStackNavigator();
 
@@ -207,6 +211,10 @@ export default function App() {
                 name="production_supply"
                 component={Production_Supply}
               />
+              <Stack.Screen
+                name="transfer_material"
+                component={Transfer_Material}
+              />
               <Stack.Screen name="add_lpn" component={Add_LPN} />
               <Stack.Screen
                 name="stock_transport"
@@ -289,6 +297,10 @@ export default function App() {
               />
               <Stack.Screen name="user_direct" component={User_Direct} />
               <Stack.Screen name="lpn_transfer" component={LPN_Transfer} />
+
+              <Stack.Screen name="outbound" component={Outbound} />
+              <Stack.Screen name="picking" component={Picking} />
+              <Stack.Screen name="add_picking" component={Add_Picking} />
             </Stack.Navigator>
           </SafeAreaView>
         </NavigationContainer>
