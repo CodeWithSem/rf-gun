@@ -48,3 +48,34 @@ export function format_date_sort(date_input) {
 export function get_iso_date_now() {
   return new Date().toISOString();
 }
+
+export function display_iso_date(iso_string, keepUtc = false) {
+  if (!iso_string) return "";
+
+  const date = new Date(iso_string);
+
+  // Mag-return ng empty string o error kapag invalid ang date string
+  if (isNaN(date.getTime())) {
+    return "Invalid Date";
+  }
+
+  const options = {
+    month: "2-digit",
+    day: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  };
+
+  // Kung gusto mong manatili sa UTC (Zulu time) ang output oras
+  if (keepUtc) {
+    options.timeZone = "UTC";
+  }
+
+  const formatter = new Intl.DateTimeFormat("en-US", options);
+
+  // Ang .format() ay nagbabalik ng "MM/DD/YYYY, hh:mm AM/PM".
+  // Gagamit tayo ng regex para palitan ang mga slash (/) ng dash (-) at alisin ang kuwit (,).
+  return formatter.format(date).replace(/\//g, "-").replace(",", "");
+}

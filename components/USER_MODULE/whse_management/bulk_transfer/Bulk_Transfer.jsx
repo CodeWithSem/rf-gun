@@ -182,7 +182,7 @@ const Bulk_Transfer = ({ navigation, route }) => {
       wh = parts[0];
       bin = parts.slice(1).join("/");
     } else {
-      wh = warehouse_code || "WH01";
+      wh = warehouse_code || "";
       bin = clean_code;
     }
 

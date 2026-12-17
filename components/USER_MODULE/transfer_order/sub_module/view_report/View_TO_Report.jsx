@@ -32,6 +32,7 @@ import {
   PackageMinus,
   PackagePlus,
   ChevronRight,
+  PackageOpen,
 } from "lucide-react-native";
 import { useIsFocused } from "@react-navigation/native";
 
@@ -356,35 +357,68 @@ const View_TO_Report = ({ navigation, route }) => {
                 to_data.transfer_list.map((item, index) => {
                   const lpn_list = item.lpn_list || [];
 
-                  // 1. Picked Qty (LPNs na may `to_picked_by`)
+                  // Get new excess LPNs matching the current item code
+                  const item_new_excess_lpn_list = (
+                    to_data.new_excess_lpn_list || []
+                  )
+                    .filter((lpn) => lpn.item_code === item.item_code)
+                    .map((lpn) => ({
+                      ...lpn,
+                      is_new_excess_lpn: true,
+                    }));
+
+                  // Combine existing LPNs with new excess LPNs
+                  // New excess LPNs will always appear at the bottom
+                  const combined_lpn_list = [
+                    ...lpn_list,
+                    ...item_new_excess_lpn_list,
+                  ];
+
+                  // 1. Picked Qty (existing LPNs only)
                   const total_picked_qty = lpn_list.reduce((sum, lpn) => {
                     return lpn.to_picked_by
                       ? sum + (Number(lpn.qty_base) || 0)
                       : sum;
                   }, 0);
 
-                  // 2. Received Qty (LPNs na may `to_received_by`)
+                  // 2. Received Qty (existing LPNs only)
                   const total_received_qty = lpn_list.reduce((sum, lpn) => {
                     return lpn.to_received_by
                       ? sum + (Number(lpn.qty_base) || 0)
                       : sum;
                   }, 0);
 
-                  // 3. Consumed Qty (LPNs na may `to_dispatched_by`)
+                  // 3. Consumed Qty (existing LPNs only)
                   const total_consumed_qty = lpn_list.reduce((sum, lpn) => {
                     return lpn.to_dispatched_by
                       ? sum + (Number(lpn.qty_base) || 0)
                       : sum;
                   }, 0);
 
-                  const assigned_lpn_count = lpn_list.length;
+                  // 4. Excess Qty (existing excess LPNs + new excess LPNs)
+                  const total_excess_qty =
+                    lpn_list.reduce((sum, lpn) => {
+                      return lpn.to_excess_by
+                        ? sum + (Number(lpn.qty_base) || 0)
+                        : sum;
+                    }, 0) +
+                    item_new_excess_lpn_list.reduce((sum, lpn) => {
+                      return sum + (Number(lpn.qty_base) || 0);
+                    }, 0);
+
+                  const assigned_lpn_count = combined_lpn_list.length;
                   const req_qty = item.quantity || 0;
 
                   return (
                     <TouchableOpacity
                       key={index}
                       activeOpacity={0.8}
-                      onPress={() => set_selected_lpn_modal(item)}
+                      onPress={() =>
+                        set_selected_lpn_modal({
+                          ...item,
+                          lpn_list: combined_lpn_list,
+                        })
+                      }
                       className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm"
                     >
                       {/* HEADER ROW: Index, Code, and Status Badge */}
@@ -405,12 +439,6 @@ const View_TO_Report = ({ navigation, route }) => {
                             {item.item_code}
                           </Text>
                         </View>
-
-                        {/* <View className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200">
-                          <Text className="text-[9px] font-bold uppercase tracking-wide text-slate-700">
-                            {item.transfer_status || "Pending"}
-                          </Text>
-                        </View> */}
                       </View>
 
                       {/* ITEM DESCRIPTION */}
@@ -442,16 +470,6 @@ const View_TO_Report = ({ navigation, route }) => {
                               })}{" "}
                               {item.uom || item.uom_base}
                             </Text>
-                            {/* <Layers size={14} color="#64748b" />
-                            <Text className="text-xs text-slate-500 ml-1.5">
-                              Assign LPNs:{" "}
-                              <Text
-                                style={{ fontFamily: "Outfit-Bold" }}
-                                className="text-sky-700"
-                              >
-                                {assigned_lpn_count}
-                              </Text>
-                            </Text> */}
                           </View>
                         </View>
 
@@ -508,6 +526,25 @@ const View_TO_Report = ({ navigation, route }) => {
                               className="text-xs text-rose-700"
                             >
                               {total_consumed_qty.toLocaleString(undefined, {
+                                maximumFractionDigits: 2,
+                              })}{" "}
+                              {item.uom || item.uom_base}
+                            </Text>
+                          </View>
+
+                          {/* Excess Qty - ORANGE */}
+                          <View className="flex-row justify-between items-center">
+                            <View className="flex-row items-center">
+                              <PackageOpen size={13} color="#f97316" />
+                              <Text className="text-xs text-slate-500 ml-1.5">
+                                Excess Qty:
+                              </Text>
+                            </View>
+                            <Text
+                              style={{ fontFamily: "Outfit-Bold" }}
+                              className="text-xs text-orange-500"
+                            >
+                              {total_excess_qty.toLocaleString(undefined, {
                                 maximumFractionDigits: 2,
                               })}{" "}
                               {item.uom || item.uom_base}
@@ -654,9 +691,9 @@ const View_TO_Report = ({ navigation, route }) => {
               </View>
               <TouchableOpacity
                 onPress={() => set_selected_lpn_modal(null)}
-                className="p-1.5 bg-slate-100 rounded-full"
+                className="p-3 bg-slate-100 rounded-full"
               >
-                <X size={18} color="#475569" />
+                <X size={20} color="#475569" />
               </TouchableOpacity>
             </View>
 
@@ -674,12 +711,26 @@ const View_TO_Report = ({ navigation, route }) => {
                   >
                     {/* LPN ID & QTY */}
                     <View className="flex-row justify-between items-center mb-2">
-                      <Text
-                        style={{ fontFamily: "Outfit-Bold" }}
-                        className="text-xs text-sky-700"
-                      >
-                        LPN: {lpn.lpn_id}
-                      </Text>
+                      <View className="flex-row items-center flex-1 mr-2">
+                        <Text
+                          style={{ fontFamily: "Outfit-Bold" }}
+                          className={`text-xs text-sky-700`}
+                        >
+                          LPN: {lpn.lpn_id}
+                        </Text>
+
+                        {lpn.is_new_excess_lpn && (
+                          <View className="ml-2 px-1.5 py-0.5 bg-orange-100 border border-orange-200 rounded">
+                            <Text
+                              style={{ fontFamily: "Outfit-Bold" }}
+                              className="text-[9px] text-orange-700 tracking-wider"
+                            >
+                              NEW
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+
                       <Text
                         style={{ fontFamily: "Outfit-Bold" }}
                         className="text-xs text-slate-900"
@@ -702,7 +753,7 @@ const View_TO_Report = ({ navigation, route }) => {
                           style={{ fontFamily: "Outfit-Bold" }}
                           className="text-xs text-sky-700"
                         >
-                          {lpn.to_picked_by}
+                          {lpn.to_picked_by || "--"}
                         </Text>
                       </View>
                       <View className="flex-row justify-between items-center">
@@ -716,7 +767,7 @@ const View_TO_Report = ({ navigation, route }) => {
                           style={{ fontFamily: "Outfit-Bold" }}
                           className={`text-xs ${lpn.to_received_by ? "text-emerald-700" : "text-slate-500"} `}
                         >
-                          {lpn.to_received_by || "-"}
+                          {lpn.to_received_by || "--"}
                         </Text>
                       </View>
 
@@ -731,7 +782,21 @@ const View_TO_Report = ({ navigation, route }) => {
                           style={{ fontFamily: "Outfit-Bold" }}
                           className={`text-xs ${lpn.to_dispatched_by ? "text-rose-700" : "text-slate-500"} `}
                         >
-                          {lpn.to_dispatched_by || "-"}
+                          {lpn.to_dispatched_by || "--"}
+                        </Text>
+                      </View>
+                      <View className="flex-row justify-between items-center">
+                        <View className="flex-row items-center">
+                          <PackageOpen size={13} color="#f97316" />
+                          <Text className="text-xs text-slate-500 ml-1.5">
+                            Excess By:
+                          </Text>
+                        </View>
+                        <Text
+                          style={{ fontFamily: "Outfit-Bold" }}
+                          className={`text-xs ${lpn.to_excess_by ? "text-orange-500" : "text-slate-500"} `}
+                        >
+                          {lpn.to_excess_by || "--"}
                         </Text>
                       </View>
                     </View>
@@ -739,25 +804,6 @@ const View_TO_Report = ({ navigation, route }) => {
                 ))
               )}
             </ScrollView>
-
-            <TouchableOpacity
-              onPress={() => set_selected_lpn_modal(null)}
-              className="flex-1 bg-slate-100 border border-slate-200 py-3.5 rounded-xl items-center"
-            >
-              <Text className="text-slate-600 font-bold">Close</Text>
-            </TouchableOpacity>
-
-            {/* <TouchableOpacity
-              onPress={() => set_selected_lpn_modal(null)}
-              className="bg-slate-900 py-3.5 rounded-xl items-center mt-2"
-            >
-              <Text
-                style={{ fontFamily: "Outfit-Bold" }}
-                className="text-white"
-              >
-                Close
-              </Text>
-            </TouchableOpacity> */}
           </View>
         </View>
       </Modal>

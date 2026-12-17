@@ -66,6 +66,8 @@ import Transfer_Material from "./components/USER_MODULE/transfer_order/sub_modul
 import Picking from "./components/USER_MODULE/oubound/sub_module/picking/Picking";
 import Add_Picking from "./components/USER_MODULE/oubound/sub_module/picking/Add_Picking";
 import Outbound from "./components/USER_MODULE/oubound/Outbound";
+import Excess_Material from "./components/USER_MODULE/production/excess_material/Excess_Material";
+import Excess_Add_LPN from "./components/USER_MODULE/production/excess_material/Excess_Add_LPN";
 
 const Stack = createNativeStackNavigator();
 
@@ -255,6 +257,11 @@ export default function App() {
                 name="dispatch_material"
                 component={Dispatch_Material}
               />
+              <Stack.Screen
+                name="excess_material"
+                component={Excess_Material}
+              />
+              <Stack.Screen name="excess_add_lpn" component={Excess_Add_LPN} />
               <Stack.Screen
                 name="mach_management"
                 component={Mach_Management}

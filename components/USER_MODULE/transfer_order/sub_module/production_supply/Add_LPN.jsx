@@ -271,7 +271,7 @@ const Add_LPN = ({ route, navigation }) => {
           set_loading(false);
           Alert.alert(
             "Already Picked",
-            `LPN ${clean_id} is already assigned/picked. This LPN must be dispatch first before picking it again.`,
+            `LPN ${clean_id} is already assigned/picked. This LPN must be dispatch first before picking it again.\n\nReference: ${fetched_data.to_number_ref}\n\nLocation: ${fetched_data.to_warehouse_code} ${fetched_data.to_sbin_code}`,
           );
           return;
         }
@@ -376,7 +376,7 @@ const Add_LPN = ({ route, navigation }) => {
                     inv_data.to_received_by.trim() !== ""
                   ) {
                     throw new Error(
-                      `LPN ${item_to_remove.lpn_id} cannot be remove because it has already been received.`,
+                      `LPN ${item_to_remove.lpn_id} cannot be remove because it has already been received by ${inv_data.to_received_by}.`,
                     );
                   }
                 }
@@ -489,12 +489,14 @@ const Add_LPN = ({ route, navigation }) => {
             {/* Status Badge */}
             <View
               className={`px-2.5 py-1 rounded-full ${
-                current_status === "Picked" ? "bg-emerald-100" : "bg-rose-100"
+                current_status === "Picked" || current_status === "Received"
+                  ? "bg-emerald-100"
+                  : "bg-rose-100"
               }`}
             >
               <Text
                 className={`text-[9px] font-bold uppercase tracking-wide ${
-                  current_status === "Picked"
+                  current_status === "Picked" || current_status === "Received"
                     ? "text-emerald-700"
                     : "text-rose-700"
                 }`}

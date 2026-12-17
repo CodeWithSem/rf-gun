@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   FileText,
   PackageMinus,
+  PackageOpen,
   ShieldCheck,
   SquareArrowDown,
 } from "lucide-react-native";
@@ -58,6 +59,14 @@ const Production = ({ navigation, route }) => {
       description: "Dispatch the material that will be used",
       icon: PackageMinus,
       colorClass: "bg-red-500",
+    },
+    {
+      id: "excess_material",
+      code: "PROD-EX", // Baguhin ang code batay sa system code list mo sa DB kung kailangan
+      title: "Excess",
+      description: "Mark the material as excess to specific production machine",
+      icon: PackageOpen,
+      colorClass: "bg-orange-500",
     },
     {
       id: "view_to_report",

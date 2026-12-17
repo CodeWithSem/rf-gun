@@ -27,7 +27,10 @@ import { useIsFocused } from "@react-navigation/native";
 
 import { firestore_db } from "@assets/scripts/firebase";
 import { doc, getDoc, writeBatch } from "firebase/firestore";
-import { get_iso_date_now } from "../../../../assets/scripts/functions/format";
+import {
+  display_iso_date,
+  get_iso_date_now,
+} from "../../../../assets/scripts/functions/format";
 
 const Receive_Material = ({ navigation, route }) => {
   const scanner_input_ref = useRef(null);
@@ -104,7 +107,7 @@ const Receive_Material = ({ navigation, route }) => {
           Vibration.vibrate([100, 50, 100]);
           Alert.alert(
             "Already Received",
-            `LPN: ${clean_id} is already received by ${data.to_received_by}.`,
+            `LPN: ${clean_id}\n\nReference: ${data.to_number_ref}\n\nLocation: ${data.to_warehouse_code} ${data.to_sbin_code}\n\nReceived By: ${data.to_received_by}\n\nReceived Date: ${display_iso_date(data.to_received_date)}`,
           );
           return;
         }
@@ -120,7 +123,7 @@ const Receive_Material = ({ navigation, route }) => {
         } else {
           Vibration.vibrate([100, 50, 100]);
           Alert.alert(
-            "Invalid LPN",
+            "Invalid Reference",
             `LPN ${clean_id} does not have a valid transfer order reference and cannot be received.`,
           );
         }
